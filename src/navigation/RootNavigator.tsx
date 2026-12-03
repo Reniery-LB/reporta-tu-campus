@@ -14,7 +14,7 @@ export function RootNavigator() {
   return (
     <NavigationContainer theme={navigationTheme}>
       <RootStack.Navigator
-        initialRouteName="MainTabs"
+        initialRouteName="Auth"
         screenOptions={{
           headerStyle: { backgroundColor: colors.surfaceContainerLowest },
           headerTintColor: colors.onSurface,
@@ -26,13 +26,13 @@ export function RootNavigator() {
         }}
       >
         <RootStack.Screen
-          name="MainTabs"
-          component={MainTabNavigator}
+          name="Auth"
+          component={AuthNavigator}
           options={{ headerShown: false }}
         />
         <RootStack.Screen
-          name="Auth"
-          component={AuthNavigator}
+          name="MainTabs"
+          component={MainTabNavigator}
           options={{ headerShown: false }}
         />
         <RootStack.Screen

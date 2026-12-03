@@ -12,6 +12,10 @@ export { AppText, type AppTextProps } from './AppText';
 export { CategoryBadge, type CategoryBadgeProps } from './CategoryBadge';
 export { FilterChip, type FilterChipProps, type FilterChipTone } from './FilterChip';
 export { IconButton, type IconButtonProps } from './IconButton';
+export {
+  InstitutionPicker,
+  type InstitutionPickerProps,
+} from './InstitutionPicker';
 export { ScreenHeader, type ScreenHeaderProps } from './ScreenHeader';
 export {
   EmptyStateCard,
