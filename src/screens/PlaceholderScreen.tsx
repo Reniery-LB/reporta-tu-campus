@@ -1,6 +1,8 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AppButton, AppCard, AppText, StatusBadge } from '../components';
+import { brand, colors, radius, spacing } from '../theme';
 
 export interface PlaceholderAction {
   label: string;
@@ -22,29 +24,47 @@ export function PlaceholderScreen({
 }: PlaceholderScreenProps) {
   return (
     <SafeAreaView style={styles.safeArea} edges={['bottom']}>
-      <View style={styles.container}>
-        <View style={styles.card}>
-          <Text style={styles.badge}>Reporta tu Campus · Base</Text>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.subtitle}>{subtitle}</Text>
-          <Text style={styles.note}>{stageNote}</Text>
+      <ScrollView
+        contentContainerStyle={styles.container}
+        keyboardShouldPersistTaps="handled"
+      >
+        <AppCard variant="prominent" style={styles.card}>
+          <View style={styles.badge}>
+            <AppText variant="labelMd" color="primary">
+              {brand.appName}
+            </AppText>
+          </View>
+
+          <AppText variant="headlineLg" color="onSurface">
+            {title}
+          </AppText>
+          <AppText variant="bodyLg" color="onSurfaceVariant">
+            {subtitle}
+          </AppText>
+          <AppText variant="bodySm" color="outline">
+            {stageNote}
+          </AppText>
+
+          <View style={styles.statusRow}>
+            <StatusBadge status="PENDING" />
+            <StatusBadge status="IN_PROGRESS" />
+            <StatusBadge status="RESOLVED" />
+          </View>
 
           {actions.length > 0 ? (
             <View style={styles.actions}>
-              {actions.map((action) => (
-                <Pressable
+              {actions.map((action, index) => (
+                <AppButton
                   key={action.label}
+                  label={action.label}
+                  variant={index === 0 ? 'primary' : 'outline'}
                   onPress={action.onPress}
-                  style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.buttonText}>{action.label}</Text>
-                </Pressable>
+                />
               ))}
             </View>
           ) : null}
-        </View>
-      </View>
+        </AppCard>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -52,65 +72,32 @@ export function PlaceholderScreen({
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#FAF8FF',
+    backgroundColor: colors.surface,
   },
   container: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: 'center',
-    padding: 16,
+    padding: spacing.pageMargin,
   },
   card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#C3C5D7',
-    padding: 20,
-    gap: 10,
+    padding: spacing.gutterXl,
+    gap: spacing.gutterMd,
   },
   badge: {
     alignSelf: 'flex-start',
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#003FB1',
-    backgroundColor: '#DBE1FF',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
+    backgroundColor: colors.secondaryContainer,
+    paddingHorizontal: spacing.gutterMd,
+    paddingVertical: spacing.gutterXs,
+    borderRadius: radius.full,
   },
-  title: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: '#191B23',
-  },
-  subtitle: {
-    fontSize: 15,
-    lineHeight: 22,
-    color: '#434654',
-  },
-  note: {
-    fontSize: 13,
-    lineHeight: 19,
-    color: '#737686',
+  statusRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.gutterSm,
+    paddingTop: spacing.gutterXs,
   },
   actions: {
-    marginTop: 8,
-    gap: 10,
-  },
-  button: {
-    minHeight: 44,
-    borderRadius: 12,
-    backgroundColor: '#003FB1',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  buttonPressed: {
-    opacity: 0.85,
-  },
-  buttonText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '600',
+    marginTop: spacing.gutterSm,
+    gap: spacing.gutterSm,
   },
 });

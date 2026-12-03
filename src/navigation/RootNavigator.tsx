@@ -1,26 +1,14 @@
-import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React from 'react';
 import { CreateReportScreen } from '../screens/main/CreateReportScreen';
 import { ReportDetailScreen } from '../screens/main/ReportDetailScreen';
+import { colors, navigationTheme, typography } from '../theme';
 import type { RootStackParamList } from '../types';
 import { AuthNavigator } from './AuthNavigator';
 import { MainTabNavigator } from './MainTabNavigator';
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
-
-const navigationTheme = {
-  ...DefaultTheme,
-  colors: {
-    ...DefaultTheme.colors,
-    primary: '#003FB1',
-    background: '#FAF8FF',
-    card: '#FFFFFF',
-    text: '#191B23',
-    border: '#C3C5D7',
-    notification: '#BA1A1A',
-  },
-};
 
 export function RootNavigator() {
   return (
@@ -28,8 +16,12 @@ export function RootNavigator() {
       <RootStack.Navigator
         initialRouteName="MainTabs"
         screenOptions={{
-          headerStyle: { backgroundColor: '#FFFFFF' },
-          headerTintColor: '#191B23',
+          headerStyle: { backgroundColor: colors.surfaceContainerLowest },
+          headerTintColor: colors.onSurface,
+          headerTitleStyle: {
+            fontFamily: typography.headlineMd.fontFamily,
+            fontSize: typography.titleLg.fontSize,
+          },
           headerShadowVisible: false,
         }}
       >
