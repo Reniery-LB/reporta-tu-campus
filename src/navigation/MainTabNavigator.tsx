@@ -139,7 +139,10 @@ export function MainTabNavigator() {
       <Tab.Screen
         name="Profile"
         component={ProfileScreen}
-        options={{ title: 'Perfil' }}
+        options={{
+          title: 'Perfil',
+          headerShown: false,
+        }}
       />
     </Tab.Navigator>
   );
