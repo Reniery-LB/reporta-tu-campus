@@ -1,5 +1,5 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -18,6 +18,9 @@ import {
   InstitutionPicker,
   ScreenHeader,
 } from '../../components';
+import { DEFAULT_INSTITUTION_OPTIONS } from '../../constants/institutions';
+import { useAuth } from '../../context';
+import { ApiError, authService, getErrorMessage } from '../../services';
 import { brand, colors, sizes, spacing } from '../../theme';
 import type { AuthStackParamList, InstitutionOption } from '../../types';
 import {
@@ -29,12 +32,17 @@ import {
 type Props = NativeStackScreenProps<AuthStackParamList, 'Register'>;
 
 interface FeedbackState {
-  variant: 'error' | 'info';
+  variant: 'error';
   title: string;
   message: string;
 }
 
 export function RegisterScreen({ navigation }: Props) {
+  const { signUp } = useAuth();
+
+  const [institutionOptions, setInstitutionOptions] = useState<InstitutionOption[]>(
+    DEFAULT_INSTITUTION_OPTIONS,
+  );
   const [institution, setInstitution] = useState<InstitutionOption | null>(null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -42,8 +50,30 @@ export function RegisterScreen({ navigation }: Props) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<RegisterFormErrors>({});
   const [feedback, setFeedback] = useState<FeedbackState | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadInstitutions() {
+      try {
+        const remote = await authService.getInstitutions();
+        if (active && remote.length > 0) {
+          setInstitutionOptions(remote);
+        }
+      } catch {
+        // Conserva el catálogo neutral local si el backend aún no expone /institutions
+      }
+    }
+
+    loadInstitutions();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const clearFieldError = (field: keyof RegisterFormErrors) => {
     if (fieldErrors[field]) {
@@ -54,7 +84,11 @@ export function RegisterScreen({ navigation }: Props) {
     }
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    if (isSubmitting) {
+      return;
+    }
+
     const errors = validateRegisterForm({
       institutionName: institution?.name ?? '',
       name,
@@ -64,7 +98,7 @@ export function RegisterScreen({ navigation }: Props) {
     });
     setFieldErrors(errors);
 
-    if (hasValidationErrors(errors)) {
+    if (hasValidationErrors(errors) || !institution) {
       setFeedback({
         variant: 'error',
         title: 'Completa los campos requeridos',
@@ -73,11 +107,40 @@ export function RegisterScreen({ navigation }: Props) {
       return;
     }
 
-    setFeedback({
-      variant: 'info',
-      title: 'Registro validado',
-      message: `Institución seleccionada: ${institution?.name}. La creación real de cuenta con /auth/register se conectará en la Etapa 4.`,
-    });
+    setFeedback(null);
+    setIsSubmitting(true);
+
+    try {
+      await signUp({
+        name,
+        email,
+        password,
+        institutionId: institution.id,
+        institutionName: institution.name,
+      });
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'CONFLICT') {
+        setFeedback({
+          variant: 'error',
+          title: 'Correo ya registrado',
+          message: error.message || 'Ya existe una cuenta asociada a este correo electrónico.',
+        });
+      } else if (error instanceof ApiError && error.isNetworkError) {
+        setFeedback({
+          variant: 'error',
+          title: 'Sin conexión con el servidor',
+          message: error.message,
+        });
+      } else {
+        setFeedback({
+          variant: 'error',
+          title: 'No pudimos crear tu cuenta',
+          message: getErrorMessage(error),
+        });
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -115,6 +178,8 @@ export function RegisterScreen({ navigation }: Props) {
             <View style={styles.form}>
               <InstitutionPicker
                 value={institution}
+                options={institutionOptions}
+                disabled={isSubmitting}
                 error={fieldErrors.institutionName}
                 onSelect={(selected) => {
                   setInstitution(selected);
@@ -131,6 +196,7 @@ export function RegisterScreen({ navigation }: Props) {
                   clearFieldError('name');
                 }}
                 error={fieldErrors.name}
+                editable={!isSubmitting}
                 leftIcon="person-outline"
                 autoCapitalize="words"
                 autoComplete="name"
@@ -148,6 +214,7 @@ export function RegisterScreen({ navigation }: Props) {
                   clearFieldError('email');
                 }}
                 error={fieldErrors.email}
+                editable={!isSubmitting}
                 leftIcon="mail-outline"
                 keyboardType="email-address"
                 autoCapitalize="none"
@@ -166,6 +233,7 @@ export function RegisterScreen({ navigation }: Props) {
                   clearFieldError('password');
                 }}
                 error={fieldErrors.password}
+                editable={!isSubmitting}
                 leftIcon="lock-outline"
                 rightIcon={showPassword ? 'visibility-off' : 'visibility'}
                 onRightIconPress={() => setShowPassword((prev) => !prev)}
@@ -189,6 +257,7 @@ export function RegisterScreen({ navigation }: Props) {
                   clearFieldError('confirmPassword');
                 }}
                 error={fieldErrors.confirmPassword}
+                editable={!isSubmitting}
                 leftIcon="lock-outline"
                 rightIcon={showConfirmPassword ? 'visibility-off' : 'visibility'}
                 onRightIconPress={() => setShowConfirmPassword((prev) => !prev)}
@@ -206,7 +275,12 @@ export function RegisterScreen({ navigation }: Props) {
                 onSubmitEditing={handleSubmit}
               />
 
-              <AppButton label={brand.actions.createAccount} onPress={handleSubmit} />
+              <AppButton
+                label={isSubmitting ? 'Creando cuenta...' : brand.actions.createAccount}
+                loading={isSubmitting}
+                disabled={isSubmitting}
+                onPress={handleSubmit}
+              />
             </View>
           </AppCard>
 
@@ -215,6 +289,7 @@ export function RegisterScreen({ navigation }: Props) {
               ¿Ya tienes una cuenta?
             </AppText>
             <Pressable
+              disabled={isSubmitting}
               onPress={() => navigation.navigate('Login')}
               accessibilityRole="button"
               style={({ pressed }) => [styles.footerLink, pressed && styles.footerLinkPressed]}

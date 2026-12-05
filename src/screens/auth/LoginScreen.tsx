@@ -11,6 +11,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AlertBanner, AppButton, AppCard, AppInput, AppText } from '../../components';
+import { useAuth } from '../../context';
+import { ApiError, getErrorMessage } from '../../services';
 import { brand, colors, radius, sizes, spacing } from '../../theme';
 import type { AuthStackParamList } from '../../types';
 import {
@@ -22,15 +24,18 @@ import {
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
 interface FeedbackState {
-  variant: 'error' | 'info';
+  variant: 'error' | 'warning';
   title: string;
   message: string;
 }
 
 export function LoginScreen({ navigation }: Props) {
+  const { signIn, sessionMessage, clearSessionMessage } = useAuth();
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<LoginFormErrors>({});
   const [feedback, setFeedback] = useState<FeedbackState | null>(null);
 
@@ -41,9 +46,16 @@ export function LoginScreen({ navigation }: Props) {
     if (feedback) {
       setFeedback(null);
     }
+    if (sessionMessage) {
+      clearSessionMessage();
+    }
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    if (isSubmitting) {
+      return;
+    }
+
     const errors = validateLoginForm({ email, password });
     setFieldErrors(errors);
 
@@ -56,13 +68,48 @@ export function LoginScreen({ navigation }: Props) {
       return;
     }
 
-    setFeedback({
-      variant: 'info',
-      title: 'Formulario validado',
-      message:
-        'La conexión con el endpoint /auth/login y la persistencia del token JWT se integrarán en la Etapa 4.',
-    });
+    setFeedback(null);
+    clearSessionMessage();
+    setIsSubmitting(true);
+
+    try {
+      await signIn({ email, password });
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'UNAUTHORIZED') {
+        setFeedback({
+          variant: 'error',
+          title: 'Credenciales incorrectas',
+          message:
+            error.message ||
+            'El correo institucional o la contraseña no coinciden. Verifica tus datos.',
+        });
+      } else if (error instanceof ApiError && error.isNetworkError) {
+        setFeedback({
+          variant: 'error',
+          title: 'Sin conexión con el servidor',
+          message: error.message,
+        });
+      } else {
+        setFeedback({
+          variant: 'error',
+          title: 'No pudimos iniciar sesión',
+          message: getErrorMessage(error),
+        });
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
+
+  const activeBanner: FeedbackState | null =
+    feedback ??
+    (sessionMessage
+      ? {
+          variant: 'warning',
+          title: 'Sesión finalizada',
+          message: sessionMessage,
+        }
+      : null);
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
@@ -99,11 +146,11 @@ export function LoginScreen({ navigation }: Props) {
               </AppText>
             </View>
 
-            {feedback ? (
+            {activeBanner ? (
               <AlertBanner
-                variant={feedback.variant}
-                title={feedback.title}
-                message={feedback.message}
+                variant={activeBanner.variant}
+                title={activeBanner.title}
+                message={activeBanner.message}
               />
             ) : null}
 
@@ -117,6 +164,7 @@ export function LoginScreen({ navigation }: Props) {
                   clearFieldError('email');
                 }}
                 error={fieldErrors.email}
+                editable={!isSubmitting}
                 leftIcon="mail-outline"
                 keyboardType="email-address"
                 autoCapitalize="none"
@@ -135,6 +183,7 @@ export function LoginScreen({ navigation }: Props) {
                   clearFieldError('password');
                 }}
                 error={fieldErrors.password}
+                editable={!isSubmitting}
                 leftIcon="lock-outline"
                 rightIcon={showPassword ? 'visibility-off' : 'visibility'}
                 onRightIconPress={() => setShowPassword((prev) => !prev)}
@@ -150,7 +199,12 @@ export function LoginScreen({ navigation }: Props) {
                 onSubmitEditing={handleSubmit}
               />
 
-              <AppButton label={brand.actions.signIn} onPress={handleSubmit} />
+              <AppButton
+                label={isSubmitting ? 'Verificando...' : brand.actions.signIn}
+                loading={isSubmitting}
+                disabled={isSubmitting}
+                onPress={handleSubmit}
+              />
             </View>
           </AppCard>
 
@@ -159,6 +213,7 @@ export function LoginScreen({ navigation }: Props) {
               ¿Aún no tienes cuenta?
             </AppText>
             <Pressable
+              disabled={isSubmitting}
               onPress={() => navigation.navigate('Register')}
               accessibilityRole="button"
               style={({ pressed }) => [styles.footerLink, pressed && styles.footerLinkPressed]}

@@ -8,6 +8,7 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, type MaterialIconName } from '../components';
+import { useAuth } from '../context';
 import { HomeScreen } from '../screens/main/HomeScreen';
 import { MyReportsScreen } from '../screens/main/MyReportsScreen';
 import { ProfileScreen } from '../screens/main/ProfileScreen';
@@ -101,6 +102,9 @@ function StitchTabBar({ state, navigation }: BottomTabBarProps) {
 }
 
 export function MainTabNavigator() {
+  const { user } = useAuth();
+  const campusTitle = user?.institutionName || brand.defaultCampusLabel;
+
   return (
     <Tab.Navigator
       initialRouteName="Home"
@@ -120,7 +124,7 @@ export function MainTabNavigator() {
         component={HomeScreen}
         options={{
           title: 'Inicio',
-          headerTitle: brand.defaultCampusLabel,
+          headerTitle: campusTitle,
         }}
       />
       <Tab.Screen
