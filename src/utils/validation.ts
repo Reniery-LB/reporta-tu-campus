@@ -92,3 +92,56 @@ export function validateRegisterForm(values: RegisterFormValues): RegisterFormEr
 export function hasValidationErrors<T extends object>(errors: T): boolean {
   return Object.values(errors).some(Boolean);
 }
+
+export interface CreateReportFormValues {
+  title: string;
+  category: string | null;
+  location: string;
+  description: string;
+  photoUri: string | null;
+}
+
+export interface CreateReportFormErrors {
+  title?: string;
+  category?: string;
+  location?: string;
+  description?: string;
+  photoUri?: string;
+}
+
+export function validateCreateReportForm(
+  values: CreateReportFormValues,
+): CreateReportFormErrors {
+  const errors: CreateReportFormErrors = {};
+
+  if (!values.photoUri?.trim()) {
+    errors.photoUri = 'Toma una fotografía con la cámara antes de publicar el reporte.';
+  }
+
+  const title = values.title.trim();
+  if (!title) {
+    errors.title = 'Ingresa un título breve para la incidencia.';
+  } else if (title.length < 4) {
+    errors.title = 'El título debe tener al menos 4 caracteres.';
+  }
+
+  if (!values.category) {
+    errors.category = 'Selecciona una categoría.';
+  }
+
+  const location = values.location.trim();
+  if (!location) {
+    errors.location = 'Indica la ubicación dentro del campus.';
+  } else if (location.length < 3) {
+    errors.location = 'Describe con un poco más de detalle la ubicación.';
+  }
+
+  const description = values.description.trim();
+  if (!description) {
+    errors.description = 'Describe el problema observado.';
+  } else if (description.length < 10) {
+    errors.description = 'La descripción debe tener al menos 10 caracteres.';
+  }
+
+  return errors;
+}

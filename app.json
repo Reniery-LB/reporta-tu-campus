@@ -24,7 +24,13 @@
     },
     "plugins": [
       "expo-font",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Reporta tu Campus necesita acceso a la cámara para capturar la evidencia fotográfica de tu reporte."
+        }
+      ]
     ]
   }
 }

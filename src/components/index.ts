@@ -9,6 +9,11 @@ export {
 export { AppCard, type AppCardProps, type AppCardVariant } from './AppCard';
 export { AppInput, type AppInputProps } from './AppInput';
 export { AppText, type AppTextProps } from './AppText';
+export {
+  CameraCaptureModal,
+  type CameraCaptureModalProps,
+  type CapturedReportPhoto,
+} from './CameraCaptureModal';
 export { CategoryBadge, type CategoryBadgeProps } from './CategoryBadge';
 export { FilterChip, type FilterChipProps, type FilterChipTone } from './FilterChip';
 export { IconButton, type IconButtonProps } from './IconButton';

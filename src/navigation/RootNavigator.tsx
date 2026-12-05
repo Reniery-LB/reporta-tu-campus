@@ -61,7 +61,7 @@ export function RootNavigator() {
             <RootStack.Screen
               name="CreateReport"
               component={CreateReportScreen}
-              options={{ title: 'Crear reporte' }}
+              options={{ headerShown: false }}
             />
             <RootStack.Screen
               name="ReportDetail"
