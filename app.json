@@ -6,11 +6,21 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FAF8FF"
+    },
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "package": "com.reportatucampus.app",
+      "versionCode": 1,
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.INTERNET"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#FAF8FF",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -28,7 +38,8 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Reporta tu Campus necesita acceso a la cámara para capturar la evidencia fotográfica de tu reporte."
+          "cameraPermission": "Reporta tu Campus necesita acceso a la cámara para capturar la evidencia fotográfica de tu reporte.",
+          "recordAudioAndroid": false
         }
       ]
     ]
