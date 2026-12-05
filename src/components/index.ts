@@ -16,6 +16,7 @@ export {
   InstitutionPicker,
   type InstitutionPickerProps,
 } from './InstitutionPicker';
+export { ReportCard, type ReportCardProps, type ReportCardVariant } from './ReportCard';
 export { ScreenHeader, type ScreenHeaderProps } from './ScreenHeader';
 export {
   EmptyStateCard,

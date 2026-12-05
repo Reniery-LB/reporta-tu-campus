@@ -124,13 +124,17 @@ export function MainTabNavigator() {
         component={HomeScreen}
         options={{
           title: 'Inicio',
+          headerShown: false,
           headerTitle: campusTitle,
         }}
       />
       <Tab.Screen
         name="MyReports"
         component={MyReportsScreen}
-        options={{ title: 'Mis reportes' }}
+        options={{
+          title: 'Mis reportes',
+          headerShown: false,
+        }}
       />
       <Tab.Screen
         name="Profile"
