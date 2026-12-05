@@ -17,8 +17,8 @@ export interface ApiRequestOptions {
   timeoutMs?: number;
 }
 
-const DEFAULT_TIMEOUT_MS = 15_000;
-const MULTIPART_TIMEOUT_MS = 30_000;
+const DEFAULT_TIMEOUT_MS = 30_000;
+const MULTIPART_TIMEOUT_MS = 60_000;
 
 let activeAuthToken: string | null = null;
 let unauthorizedHandler: (() => void) | null = null;
@@ -57,24 +57,9 @@ function isFormDataBody(body: unknown): body is FormData {
   return typeof FormData !== 'undefined' && body instanceof FormData;
 }
 
-async function parseResponseBody(response: Response): Promise<unknown> {
-  if (response.status === 204) {
-    return undefined;
-  }
-
-  const contentType = response.headers.get('content-type') ?? '';
-  const text = await response.text();
-
+function parseTextPayload(text: string): unknown {
   if (!text) {
     return undefined;
-  }
-
-  if (contentType.includes('application/json')) {
-    try {
-      return JSON.parse(text);
-    } catch {
-      return text;
-    }
   }
 
   try {
@@ -82,6 +67,78 @@ async function parseResponseBody(response: Response): Promise<unknown> {
   } catch {
     return text;
   }
+}
+
+async function parseResponseBody(response: Response): Promise<unknown> {
+  if (response.status === 204) {
+    return undefined;
+  }
+
+  const text = await response.text();
+  return parseTextPayload(text);
+}
+
+function sendMultipartRequest<T>(
+  url: string,
+  method: HttpMethod,
+  formData: FormData,
+  headers: Record<string, string>,
+  requiresAuth: boolean,
+  timeoutMs: number,
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url);
+    xhr.timeout = timeoutMs;
+
+    for (const [key, value] of Object.entries(headers)) {
+      if (key.toLowerCase() !== 'content-type') {
+        xhr.setRequestHeader(key, value);
+      }
+    }
+
+    xhr.onload = () => {
+      const payload = xhr.status === 204 ? undefined : parseTextPayload(xhr.responseText);
+
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(payload as T);
+        return;
+      }
+
+      const code = mapStatusToErrorCode(xhr.status);
+      const message = extractServerMessage(payload) ?? getDefaultErrorMessage(code);
+
+      if (xhr.status === 401 && requiresAuth && activeAuthToken) {
+        unauthorizedHandler?.();
+      }
+
+      reject(
+        new ApiError(message, {
+          code,
+          status: xhr.status,
+          details: payload,
+        }),
+      );
+    };
+
+    xhr.ontimeout = () => {
+      reject(
+        new ApiError(getDefaultErrorMessage('TIMEOUT'), {
+          code: 'TIMEOUT',
+        }),
+      );
+    };
+
+    xhr.onerror = () => {
+      reject(
+        new ApiError(getDefaultErrorMessage('NETWORK_ERROR'), {
+          code: 'NETWORK_ERROR',
+        }),
+      );
+    };
+
+    xhr.send(formData);
+  });
 }
 
 export async function apiRequest<T>(
@@ -113,19 +170,27 @@ export async function apiRequest<T>(
     requestHeaders.Authorization = `Bearer ${activeAuthToken}`;
   }
 
+  const url = buildUrl(path, query);
+
+  if (formData) {
+    return sendMultipartRequest<T>(
+      url,
+      method,
+      body,
+      requestHeaders,
+      requiresAuth,
+      effectiveTimeout,
+    );
+  }
+
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), effectiveTimeout);
 
   try {
-    const response = await fetch(buildUrl(path, query), {
+    const response = await fetch(url, {
       method,
       headers: requestHeaders,
-      body:
-        body === undefined
-          ? undefined
-          : formData
-            ? body
-            : JSON.stringify(body),
+      body: body === undefined ? undefined : JSON.stringify(body),
       signal: controller.signal,
     });
 

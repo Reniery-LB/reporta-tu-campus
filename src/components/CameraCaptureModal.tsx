@@ -5,6 +5,7 @@ import {
   type CameraType,
   type FlashMode,
 } from 'expo-camera';
+import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import React, { useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -98,7 +99,7 @@ export function CameraCaptureModal({
 
     try {
       const photo = await cameraRef.current.takePictureAsync({
-        quality: 0.75,
+        quality: 0.65,
         exif: false,
       });
 
@@ -107,8 +108,22 @@ export function CameraCaptureModal({
         return;
       }
 
+      let optimizedUri = photo.uri;
+      try {
+        const resized = await manipulateAsync(
+          photo.uri,
+          photo.width && photo.width > 1280 ? [{ resize: { width: 1280 } }] : [],
+          { compress: 0.7, format: SaveFormat.JPEG },
+        );
+        if (resized?.uri) {
+          optimizedUri = resized.uri;
+        }
+      } catch {
+        // Si falla la compresión auxiliar, conserva la foto original capturada
+      }
+
       setPreviewPhoto({
-        uri: photo.uri,
+        uri: optimizedUri,
         capturedAt: new Date().toISOString(),
       });
     } catch {

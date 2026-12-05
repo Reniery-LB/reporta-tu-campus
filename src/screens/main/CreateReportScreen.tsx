@@ -122,7 +122,11 @@ export function CreateReportScreen({ navigation }: Props) {
       });
       setPublishedReport(created);
     } catch (error) {
-      if (error instanceof ApiError && error.isNetworkError) {
+      if (error instanceof ApiError && error.code === 'TIMEOUT') {
+        setSubmitError(
+          'El servidor tardó demasiado en responder (puede estar despertando en Render). Inténtalo nuevamente en unos segundos.',
+        );
+      } else if (error instanceof ApiError && error.isNetworkError) {
         setSubmitError(
           'No pudimos subir el reporte. Verifica tu conexión a internet e inténtalo de nuevo.',
         );
