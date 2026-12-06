@@ -115,16 +115,6 @@ npm run build:apk
 
 5. Al finalizar la compilación, EAS mostrará el enlace de descarga directa del archivo `.apk` (y un código QR para instalarlo directamente en un teléfono Android).
 
-## Lista de verificación para pruebas y video demostrativo
-
-Antes de grabar el video de respaldo (máximo 2 minutos) y subir los entregables, verifica en el teléfono físico con el `.apk` instalado:
-
-1. **Registro e institución:** crear cuenta seleccionando o buscando una institución educativa.
-2. **Inicio de sesión y validación:** comprobar error con credenciales incorrectas y acceso exitoso con cuenta válida.
-3. **Cámara nativa y creación:** abrir cámara desde *Crear reporte*, capturar foto, revisar vista previa (*Volver a tomar* / *Usar foto*) y publicar el reporte.
-4. **Persistencia tras reiniciar:** cerrar completamente la app, volver a abrirla y verificar que la sesión continúa activa y que el reporte y su fotografía en la nube se muestran en *Inicio* y *Mis reportes*.
-5. **Gestión del autor y cierre de sesión:** actualizar el estado de un reporte propio, eliminar un reporte con confirmación y cerrar sesión desde *Perfil*.
-
 ## Estructura del proyecto
 
 ```text
