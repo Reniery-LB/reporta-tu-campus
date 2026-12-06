@@ -2,6 +2,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   Image,
   Pressable,
   RefreshControl,
@@ -16,10 +17,12 @@ import {
   AppCard,
   AppText,
   CategoryBadge,
+  ConfirmDialog,
   ErrorStateCard,
   LoadingStateCard,
   ScreenHeader,
   StatusBadge,
+  SuccessStateCard,
 } from '../../components';
 import { useAuth } from '../../context';
 import { getErrorMessage, reportsService } from '../../services';
@@ -35,6 +38,12 @@ type Props = NativeStackScreenProps<RootStackParamList, 'ReportDetail'>;
 
 const STATUS_SEQUENCE: ReportStatus[] = ['PENDING', 'IN_PROGRESS', 'RESOLVED'];
 
+interface ActionFeedback {
+  variant: 'success' | 'error';
+  title: string;
+  message: string;
+}
+
 export function ReportDetailScreen({ navigation, route }: Props) {
   const { reportId, initialReport } = route.params;
   const { user } = useAuth();
@@ -44,7 +53,12 @@ export function ReportDetailScreen({ navigation, route }: Props) {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [imageError, setImageError] = useState(false);
-  const [authorActionNotice, setAuthorActionNotice] = useState<string | null>(null);
+
+  const [updatingStatus, setUpdatingStatus] = useState<ReportStatus | null>(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isDeleted, setIsDeleted] = useState(false);
+  const [actionFeedback, setActionFeedback] = useState<ActionFeedback | null>(null);
 
   const fetchDetail = useCallback(
     async (mode: 'initial' | 'refresh') => {
@@ -78,12 +92,78 @@ export function ReportDetailScreen({ navigation, route }: Props) {
 
   const authorOwned = report ? isReportAuthor(report, user) : false;
   const folio = formatReportFolio(report?.id ?? reportId);
+  const isBusy = updatingStatus !== null || isDeleting;
 
-  const handlePendingStageSevenAction = (actionDescription: string) => {
-    setAuthorActionNotice(
-      `${actionDescription} estará disponible en la Etapa 7 (gestión de estado y confirmación de borrado).`,
-    );
+  const handleUpdateStatus = async (nextStatus: ReportStatus) => {
+    if (!report || !authorOwned || isBusy || report.status === nextStatus) {
+      return;
+    }
+
+    setActionFeedback(null);
+    setUpdatingStatus(nextStatus);
+
+    try {
+      const updated = await reportsService.updateReportStatus(report.id, nextStatus);
+      setReport((prev) => (prev ? { ...prev, ...updated, status: updated.status } : updated));
+      setActionFeedback({
+        variant: 'success',
+        title: 'Estado actualizado',
+        message: `El reporte ahora se encuentra en estado «${brand.statusLabels[nextStatus]}».`,
+      });
+    } catch (error) {
+      setActionFeedback({
+        variant: 'error',
+        title: 'No se pudo actualizar el estado',
+        message: getErrorMessage(error),
+      });
+    } finally {
+      setUpdatingStatus(null);
+    }
   };
+
+  const handleConfirmDelete = async () => {
+    if (!report || !authorOwned || isDeleting) {
+      return;
+    }
+
+    setActionFeedback(null);
+    setIsDeleting(true);
+
+    try {
+      await reportsService.deleteReport(report.id);
+      setDeleteDialogOpen(false);
+      setIsDeleted(true);
+    } catch (error) {
+      setDeleteDialogOpen(false);
+      setActionFeedback({
+        variant: 'error',
+        title: 'No se pudo eliminar el reporte',
+        message: getErrorMessage(error),
+      });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  if (isDeleted) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+        <ScreenHeader
+          title="Reporte eliminado"
+          onBackPress={() => navigation.goBack()}
+          backAccessibilityLabel="Volver al listado"
+        />
+        <View style={styles.deletedContainer}>
+          <SuccessStateCard
+            title="Reporte eliminado"
+            description={`El reporte ${folio} fue eliminado permanentemente y ya no se mostrará en tu campus.`}
+            actionLabel="Volver al listado"
+            onActionPress={() => navigation.goBack()}
+          />
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['bottom']}>
@@ -186,20 +266,30 @@ export function ReportDetailScreen({ navigation, route }: Props) {
                   Actualizar estado del reporte
                 </AppText>
 
+                {actionFeedback ? (
+                  <AlertBanner
+                    variant={actionFeedback.variant}
+                    title={actionFeedback.title}
+                    message={actionFeedback.message}
+                  />
+                ) : null}
+
                 <View style={styles.statusButtonsRow}>
                   {STATUS_SEQUENCE.map((statusOption) => {
                     const isCurrent = report.status === statusOption;
+                    const isSavingThis = updatingStatus === statusOption;
                     const palette = statusColors[statusOption];
                     return (
                       <Pressable
                         key={statusOption}
-                        onPress={() =>
-                          handlePendingStageSevenAction(
-                            `El cambio de estado a "${brand.statusLabels[statusOption]}"`,
-                          )
-                        }
+                        disabled={isBusy || isCurrent}
+                        onPress={() => void handleUpdateStatus(statusOption)}
                         accessibilityRole="button"
-                        accessibilityState={{ selected: isCurrent }}
+                        accessibilityState={{
+                          selected: isCurrent,
+                          disabled: isBusy || isCurrent,
+                          busy: isSavingThis,
+                        }}
                         style={({ pressed }) => [
                           styles.statusOptionButton,
                           isCurrent
@@ -213,17 +303,22 @@ export function ReportDetailScreen({ navigation, route }: Props) {
                                 borderColor: colors.outlineVariant,
                                 borderWidth: 1,
                               },
-                          pressed && styles.pressed,
+                          pressed && !isBusy && styles.pressed,
+                          isBusy && !isSavingThis && styles.disabledOption,
                         ]}
                       >
-                        <AppText
-                          variant="labelMd"
-                          color={isCurrent ? palette.text : 'onSurfaceVariant'}
-                          align="center"
-                          numberOfLines={1}
-                        >
-                          {brand.statusLabels[statusOption]}
-                        </AppText>
+                        {isSavingThis ? (
+                          <ActivityIndicator size="small" color={palette.accent} />
+                        ) : (
+                          <AppText
+                            variant="labelMd"
+                            color={isCurrent ? palette.text : 'onSurfaceVariant'}
+                            align="center"
+                            numberOfLines={1}
+                          >
+                            {brand.statusLabels[statusOption]}
+                          </AppText>
+                        )}
                       </Pressable>
                     );
                   })}
@@ -235,14 +330,9 @@ export function ReportDetailScreen({ navigation, route }: Props) {
                   label="Eliminar reporte"
                   leftIcon="delete-outline"
                   variant="destructive"
-                  onPress={() =>
-                    handlePendingStageSevenAction('La eliminación del reporte con confirmación')
-                  }
+                  disabled={isBusy}
+                  onPress={() => setDeleteDialogOpen(true)}
                 />
-
-                {authorActionNotice ? (
-                  <AlertBanner variant="info" message={authorActionNotice} />
-                ) : null}
               </AppCard>
             ) : (
               <View style={styles.readOnlyNotice}>
@@ -255,6 +345,18 @@ export function ReportDetailScreen({ navigation, route }: Props) {
           </>
         ) : null}
       </ScrollView>
+
+      <ConfirmDialog
+        visible={deleteDialogOpen}
+        title="¿Eliminar este reporte?"
+        description="Esta acción no se puede deshacer y el reporte dejará de mostrarse en el campus."
+        confirmLabel={isDeleting ? 'Eliminando...' : 'Sí, eliminar'}
+        destructive
+        icon="warning-amber"
+        loading={isDeleting}
+        onCancel={() => setDeleteDialogOpen(false)}
+        onConfirm={() => void handleConfirmDelete()}
+      />
     </SafeAreaView>
   );
 }
@@ -270,6 +372,11 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.section,
     gap: spacing.gutterLg,
     flexGrow: 1,
+  },
+  deletedContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.pageMargin,
   },
   photoCard: {
     height: 224,
@@ -333,6 +440,9 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.85,
+  },
+  disabledOption: {
+    opacity: 0.55,
   },
   readOnlyNotice: {
     flexDirection: 'row',

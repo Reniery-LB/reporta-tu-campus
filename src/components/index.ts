@@ -15,6 +15,7 @@ export {
   type CapturedReportPhoto,
 } from './CameraCaptureModal';
 export { CategoryBadge, type CategoryBadgeProps } from './CategoryBadge';
+export { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';
 export { FilterChip, type FilterChipProps, type FilterChipTone } from './FilterChip';
 export { IconButton, type IconButtonProps } from './IconButton';
 export {

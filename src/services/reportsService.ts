@@ -117,8 +117,15 @@ export const reportsService = {
     formData.append('category', payload.category);
     formData.append('location', payload.location.trim());
 
+    const normalizedUri =
+      payload.photo.uri.startsWith('file://') ||
+      payload.photo.uri.startsWith('content://') ||
+      payload.photo.uri.startsWith('http')
+        ? payload.photo.uri
+        : `file://${payload.photo.uri}`;
+
     const photoFile = {
-      uri: payload.photo.uri,
+      uri: normalizedUri,
       name: payload.photo.name ?? `reporte-${Date.now()}.jpg`,
       type: payload.photo.type ?? 'image/jpeg',
     };
