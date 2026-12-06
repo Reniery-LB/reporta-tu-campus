@@ -42,6 +42,12 @@
           "recordAudioAndroid": false
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "af37ffdc-45ff-4d4d-a426-6a1937519526"
+      }
+    },
+    "owner": "reniery"
   }
 }
